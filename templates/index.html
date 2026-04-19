@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MedStore — Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --green:  #00c896;
+      --teal:   #007f6e;
+      --dark:   #0b1a17;
+      --card:   #122820;
+      --card2:  #163530;
+      --border: rgba(0,200,150,0.15);
+      --text:   #e8f5f1;
+      --muted:  #7aada0;
+      --danger: #ff4d6d;
+      --warn:   #ffb347;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--dark); color: var(--text);
+      min-height: 100vh; overflow-x: hidden;
+    }
+    body::before {
+      content: ''; position: fixed; inset: 0; z-index: 0;
+      background-image:
+        linear-gradient(rgba(0,200,150,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,200,150,0.04) 1px, transparent 1px);
+      background-size: 40px 40px; pointer-events: none;
+    }
+
+    /* HEADER */
+    header {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 40px; height: 68px;
+      background: rgba(11,26,23,0.9);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 800;
+      color: var(--green); text-decoration: none;
+    }
+    .logo-icon {
+      width: 36px; height: 36px; background: var(--green);
+      border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
+    }
+    .logo span { color: var(--text); }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 18px; border-radius: 10px;
+      font-family: 'DM Sans', sans-serif; font-size: 0.85rem; font-weight: 500;
+      cursor: pointer; border: none; text-decoration: none; transition: all 0.2s;
+    }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+    .btn-ghost:hover { border-color: var(--green); color: var(--green); }
+    .btn-primary { background: var(--green); color: var(--dark); font-weight: 600; }
+    .btn-primary:hover { background: #00e6ac; transform: translateY(-1px); }
+    .btn-danger-sm {
+      background: transparent; border: 1px solid rgba(255,77,109,0.3);
+      color: var(--danger); font-size: 0.78rem; padding: 5px 12px;
+      border-radius: 8px; cursor: pointer; transition: all 0.2s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .btn-danger-sm:hover { background: var(--danger); color: white; border-color: var(--danger); }
+
+    /* PAGE */
+    .page { position: relative; z-index: 1; max-width: 1140px; margin: 0 auto; padding: 36px 24px 80px; }
+
+    /* ALERTS */
+    .alert-banner {
+      border-radius: 14px; padding: 14px 20px; margin-bottom: 14px;
+      display: flex; align-items: flex-start; gap: 12px; font-size: 0.88rem;
+      animation: fadeUp 0.3s ease;
+    }
+    .alert-red  { background: rgba(255,77,109,0.1);  border: 1px solid rgba(255,77,109,0.3);  color: #ff8099; }
+    .alert-warn { background: rgba(255,179,71,0.1);  border: 1px solid rgba(255,179,71,0.3);  color: var(--warn); }
+    .alert-banner strong { display: block; font-weight: 600; margin-bottom: 2px; }
+    .alert-banner ul { padding-left: 16px; margin-top: 4px; }
+    .alert-banner ul li { margin-top: 2px; }
+
+    /* STATS ROW */
+    .stats-row { display: flex; gap: 16px; margin-bottom: 32px; flex-wrap: wrap; }
+    .stat-card {
+      flex: 1; min-width: 120px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px 20px; text-align: center;
+    }
+    .stat-num {
+      font-family: 'Syne', sans-serif; font-size: 1.9rem; font-weight: 800;
+      color: var(--green); display: block;
+    }
+    .stat-num.red  { color: var(--danger); }
+    .stat-num.warn { color: var(--warn); }
+    .stat-label { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+    /* FILTER & SORT BAR */
+    .filter-bar {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 20px; flex-wrap: wrap;
+    }
+    .filter-bar select {
+      background: var(--card); border: 1px solid var(--border);
+      color: var(--text); border-radius: 10px; padding: 9px 14px;
+      font-family: 'DM Sans', sans-serif; font-size: 0.85rem; outline: none;
+      cursor: pointer; transition: border-color 0.2s;
+    }
+    .filter-bar select:focus { border-color: var(--green); }
+
+    .cat-tabs { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; }
+    .cat-tab {
+      padding: 7px 14px; border-radius: 20px;
+      font-size: 0.8rem; font-weight: 500; cursor: pointer;
+      border: 1px solid var(--border); color: var(--muted);
+      background: transparent; text-decoration: none; transition: all 0.2s;
+    }
+    .cat-tab:hover, .cat-tab.active {
+      background: rgba(0,200,150,0.12); border-color: var(--green); color: var(--green);
+    }
+
+    /* LIVE SEARCH */
+    .live-search-wrap { margin-bottom: 24px; position: relative; }
+    .live-search-wrap input {
+      width: 100%; background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 13px 18px 13px 44px;
+      color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.95rem;
+      outline: none; transition: border-color 0.2s;
+    }
+    .live-search-wrap input:focus { border-color: var(--green); }
+    .live-search-wrap .search-ico {
+      position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 1rem;
+    }
+
+    /* GRID */
+    .grid-2 { display: grid; grid-template-columns: 380px 1fr; gap: 24px; }
+    @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) { header { padding: 0 16px; } .page { padding: 24px 14px 60px; } }
+
+    /* CARD */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 26px; transition: border-color 0.2s;
+    }
+    .card-title {
+      font-family: 'Syne', sans-serif; font-size: 0.95rem; font-weight: 700;
+      display: flex; align-items: center; gap: 8px; margin-bottom: 20px;
+    }
+    .card-icon {
+      width: 30px; height: 30px; background: rgba(0,200,150,0.12);
+      border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.95rem;
+    }
+
+    /* FORM */
+    .form-group { margin-bottom: 12px; }
+    .form-group label {
+      display: block; font-size: 0.72rem; font-weight: 600;
+      color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px;
+    }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; background: rgba(0,200,150,0.05); border: 1px solid var(--border);
+      border-radius: 9px; padding: 10px 12px; color: var(--text);
+      font-family: 'DM Sans', sans-serif; font-size: 0.88rem; outline: none; transition: border-color 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus { border-color: var(--green); }
+    .form-group select option { background: var(--card); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* MED LIST */
+    .med-list { display: flex; flex-direction: column; gap: 10px; max-height: 600px; overflow-y: auto; padding-right: 4px; }
+    .med-list::-webkit-scrollbar { width: 4px; }
+    .med-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .med-item {
+      background: var(--card2); border: 1px solid var(--border);
+      border-radius: 13px; padding: 14px 16px;
+      display: flex; align-items: flex-start; gap: 12px;
+      animation: fadeUp 0.3s ease both; transition: border-color 0.2s, transform 0.15s;
+    }
+    .med-item:hover { border-color: rgba(0,200,150,0.3); transform: translateX(2px); }
+    .med-item.low-stock-item { border-color: rgba(255,179,71,0.3); }
+    .med-item.expired-item   { border-color: rgba(255,77,109,0.3); }
+
+    @keyframes fadeUp {
+      from { opacity:0; transform: translateY(8px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+
+    .med-icon {
+      width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+      background: rgba(0,200,150,0.1); display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
+    }
+    .med-info { flex: 1; min-width: 0; }
+    .med-name { font-family: 'Syne', sans-serif; font-size: 0.9rem; font-weight: 700; }
+    .med-meta { display: flex; gap: 10px; margin-top: 4px; flex-wrap: wrap; align-items: center; }
+    .med-tag  { font-size: 0.72rem; color: var(--muted); display: flex; align-items: center; gap: 3px; }
+    .med-about { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
+
+    .badge {
+      display: inline-block; padding: 2px 8px;
+      border-radius: 20px; font-size: 0.68rem; font-weight: 600;
+    }
+    .badge-cat  { background: rgba(0,200,150,0.1);  color: var(--green); }
+    .badge-ok   { background: rgba(0,200,150,0.12); color: var(--green); }
+    .badge-warn { background: rgba(255,179,71,0.15); color: var(--warn); }
+    .badge-exp  { background: rgba(255,77,109,0.12); color: var(--danger); }
+    .badge-low  { background: rgba(255,179,71,0.15); color: var(--warn); }
+
+    /* QTY inline update */
+    .qty-form { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+    .qty-form input[type=number] {
+      width: 64px; padding: 4px 8px; border-radius: 7px;
+      background: rgba(0,200,150,0.06); border: 1px solid var(--border);
+      color: var(--text); font-size: 0.82rem; font-family: 'DM Sans', sans-serif; outline: none;
+    }
+    .qty-form button {
+      padding: 4px 10px; border-radius: 7px; border: 1px solid var(--border);
+      background: rgba(0,200,150,0.08); color: var(--green);
+      font-size: 0.75rem; cursor: pointer; font-family: 'DM Sans', sans-serif;
+      transition: background 0.2s;
+    }
+    .qty-form button:hover { background: rgba(0,200,150,0.2); }
+
+    .med-actions { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; flex-shrink: 0; }
+
+    .count-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 20px; height: 20px; background: var(--green); color: var(--dark);
+      border-radius: 50%; font-size: 0.7rem; font-weight: 700;
+      font-family: 'Syne', sans-serif; margin-left: 6px;
+    }
+
+    .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
+    .empty-state .big { font-size: 3rem; display: block; margin-bottom: 10px; }
+
+    .tip-card {
+      background: linear-gradient(135deg, rgba(0,200,150,0.08), rgba(0,127,110,0.06));
+      border: 1px solid rgba(0,200,150,0.18); border-radius: 14px;
+      padding: 16px; margin-top: 18px; display: flex; gap: 12px; align-items: flex-start;
+    }
+    .tip-card h4 { font-family: 'Syne', sans-serif; font-size: 0.85rem; color: var(--green); margin-bottom: 3px; }
+    .tip-card p  { font-size: 0.76rem; color: var(--muted); line-height: 1.5; }
+
+    .med-item.hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <a href="/" class="logo"><div class="logo-icon">💊</div>Med<span>Adviser</span></a>
+  <div class="header-right">
+    <a href="/search"          class="btn btn-ghost">🔍 Search</a>
+    <a href="/change-password" class="btn btn-ghost">🔑 Password</a>
+    <a href="/logout"          class="btn btn-ghost">← Logout</a>
+  </div>
+</header>
+
+<div class="page">
+
+  <!-- ALERTS -->
+  {% if expired %}
+  <div class="alert-banner alert-red">
+    <span>🚨</span>
+    <div>
+      <strong>{{ expired|length }} medicine(s) have EXPIRED — remove them immediately!</strong>
+      <ul>{% for m in expired %}<li>{{ m.name }} (expired {{ m.expiry }})</li>{% endfor %}</ul>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if expiry_alerts %}
+  <div class="alert-banner alert-warn">
+    <span>⚠️</span>
+    <div>
+      <strong>{{ expiry_alerts|length }} medicine(s) expiring within 30 days</strong>
+      <ul>{% for m in expiry_alerts %}<li>{{ m.name }} — {{ days_until(m.expiry) }} days left</li>{% endfor %}</ul>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if low_stock %}
+  <div class="alert-banner alert-warn">
+    <span>📦</span>
+    <div>
+      <strong>{{ low_stock|length }} medicine(s) running low on stock</strong>
+      <ul>{% for m in low_stock %}<li>{{ m.name }} — {{ m.quantity }} units left (limit: {{ m.low_stock_limit }})</li>{% endfor %}</ul>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- STATS -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <span class="stat-num">{{ medicines|length }}</span>
+      <div class="stat-label">Total Medicines</div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-num warn">{{ expiry_alerts|length }}</span>
+      <div class="stat-label">Expiring Soon</div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-num red">{{ expired|length }}</span>
+      <div class="stat-label">Expired</div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-num warn">{{ low_stock|length }}</span>
+      <div class="stat-label">Low Stock</div>
+    </div>
+  </div>
+
+  <!-- CATEGORY TABS + SORT -->
+  <div class="filter-bar">
+    <div class="cat-tabs">
+      <a href="/?sort={{ selected_sort }}&category=All"
+         class="cat-tab {% if selected_cat == 'All' %}active{% endif %}">All</a>
+      {% for cat in categories %}
+        <a href="/?sort={{ selected_sort }}&category={{ cat }}"
+           class="cat-tab {% if selected_cat == cat %}active{% endif %}">{{ cat }}</a>
+      {% endfor %}
+    </div>
+    <form method="GET" action="/">
+      <input type="hidden" name="category" value="{{ selected_cat }}"/>
+      <select name="sort" onchange="this.form.submit()">
+        <option value="name"     {% if selected_sort == 'name'     %}selected{% endif %}>Sort: Name A–Z</option>
+        <option value="expiry"   {% if selected_sort == 'expiry'   %}selected{% endif %}>Sort: Expiry Soonest</option>
+        <option value="quantity" {% if selected_sort == 'quantity'  %}selected{% endif %}>Sort: Lowest Stock</option>
+      </select>
+    </form>
+  </div>
+
+  <!-- LIVE FILTER -->
+  <div class="live-search-wrap">
+    <span class="search-ico">🔍</span>
+    <input type="text" id="liveSearch" placeholder="Filter medicines instantly…" oninput="liveFilter()" autocomplete="off"/>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="grid-2">
+
+    <!-- ADD FORM -->
+    <div class="card" style="align-self: start;">
+      <div class="card-title"><div class="card-icon">➕</div> Add Medicine</div>
+      <form method="POST" action="/add">
+        <div class="form-group">
+          <label>Medicine Name</label>
+          <input type="text" name="name" placeholder="e.g. Orasil 200mg" required/>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Expiry Date</label>
+            <input type="date" name="expiry" required/>
+          </div>
+          <div class="form-group">
+            <label>Category</label>
+            <select name="category">
+              {% for cat in categories %}
+                <option value="{{ cat }}">{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Quantity (units)</label>
+            <input type="number" name="quantity" min="0" value="0" required/>
+          </div>
+          <div class="form-group">
+            <label>Low Stock Alert at</label>
+            <input type="number" name="low_stock_limit" min="1" value="10"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>About / Notes</label>
+          <input type="text" name="about" placeholder="e.g. Antibiotic for oral infection"/>
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;" type="submit">
+          💊 Add to Store
+        </button>
+      </form>
+
+      <div class="tip-card">
+        <div style="font-size:1.6rem">🩺</div>
+        <div>
+          <h4>Pharmacist Tip</h4>
+          <p>Set a low stock alert so you never run out of critical medicines. Reorder before hitting zero!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- MEDICINE LIST -->
+    <div class="card">
+      <div class="card-title">
+        <div class="card-icon">🗂️</div>
+        Your Stock
+        {% if medicines %}
+          <span class="count-badge">{{ medicines|length }}</span>
+        {% endif %}
+      </div>
+
+      {% if medicines %}
+        <div class="med-list" id="medList">
+          {% for med in medicines %}
+            {% set days = days_until(med.expiry) %}
+            <div class="med-item
+              {% if days < 0 %}expired-item{% elif med.quantity <= med.low_stock_limit %}low-stock-item{% endif %}"
+              data-name="{{ med.name | lower }}"
+              style="animation-delay:{{ loop.index0 * 0.04 }}s">
+
+              <div class="med-icon">💊</div>
+
+              <div class="med-info">
+                <div class="med-name">{{ med.name }}</div>
+                <div class="med-meta">
+                  <span class="med-tag">📅 {{ med.expiry }}</span>
+                  {% if days < 0 %}
+                    <span class="badge badge-exp">Expired</span>
+                  {% elif days <= 30 %}
+                    <span class="badge badge-warn">{{ days }}d left</span>
+                  {% else %}
+                    <span class="badge badge-ok">{{ days }}d</span>
+                  {% endif %}
+                  <span class="badge badge-cat">{{ med.category }}</span>
+                  {% if med.quantity <= med.low_stock_limit %}
+                    <span class="badge badge-low">⚠ Low Stock</span>
+                  {% endif %}
+                </div>
+                {% if med.about %}
+                  <div class="med-about">{{ med.about }}</div>
+                {% endif %}
+
+                <!-- QTY UPDATE -->
+                <form class="qty-form" method="POST" action="/update_qty/{{ med.id }}">
+                  <span style="font-size:0.75rem;color:var(--muted)">📦 {{ med.quantity }} units</span>
+                  <input type="number" name="quantity" value="{{ med.quantity }}" min="0" placeholder="qty"/>
+                  <button type="submit">Update</button>
+                </form>
+              </div>
+
+              <div class="med-actions">
+                <form method="POST" action="/delete/{{ med.id }}" onsubmit="return confirm('Remove {{ med.name }}?')">
+                  <button class="btn-danger-sm" type="submit">✕ Remove</button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <span class="big">🏪</span>
+          <p>No medicines found.<br/>Add your first one →</p>
+        </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function liveFilter() {
+    const q = document.getElementById('liveSearch').value.toLowerCase().trim();
+    document.querySelectorAll('.med-item').forEach(item => {
+      item.classList.toggle('hidden', q && !item.dataset.name.includes(q));
+    });
+  }
+</script>
+</body>
+</html>

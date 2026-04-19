@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MedStore — Search</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green: #00c896;
+      --teal:  #007f6e;
+      --dark:  #0b1a17;
+      --card:  #122820;
+      --card2: #163530;
+      --border: rgba(0,200,150,0.15);
+      --text:  #e8f5f1;
+      --muted: #7aada0;
+      --danger: #ff4d6d;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--dark);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background-image:
+        linear-gradient(rgba(0,200,150,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,200,150,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    header {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 40px; height: 68px;
+      background: rgba(11,26,23,0.85);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      font-family: 'Syne', sans-serif;
+      font-size: 1.4rem; font-weight: 800; color: var(--green);
+      text-decoration: none;
+    }
+    .logo-icon {
+      width: 36px; height: 36px; background: var(--green);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
+    }
+    .logo span { color: var(--text); }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 9px 20px; border-radius: 10px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem; font-weight: 500;
+      cursor: pointer; border: none; text-decoration: none;
+      transition: all 0.2s;
+    }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .btn-ghost:hover { border-color: var(--green); color: var(--green); }
+
+    /* ── PAGE ── */
+    .page {
+      position: relative; z-index: 1;
+      max-width: 720px; margin: 0 auto;
+      padding: 60px 24px 80px;
+    }
+
+    .page-title {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+    .page-title h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+      font-weight: 800; line-height: 1.2;
+      color: var(--text);
+    }
+    .page-title h1 em { font-style: normal; color: var(--green); }
+    .page-title p { color: var(--muted); font-size: 0.9rem; margin-top: 8px; }
+
+    /* ── SEARCH BOX ── */
+    .search-container {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      margin-bottom: 28px;
+      position: relative;
+    }
+
+    .search-label {
+      font-size: 0.75rem; font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.5px;
+      margin-bottom: 10px; display: block;
+    }
+
+    .search-input-wrap {
+      display: flex; gap: 12px; align-items: center;
+    }
+
+    .search-input-inner {
+      flex: 1; position: relative;
+    }
+
+    .search-input-inner .search-ico {
+      position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+      font-size: 1.1rem; pointer-events: none;
+    }
+
+    #searchInput {
+      width: 100%;
+      background: rgba(0,200,150,0.06);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px 14px 46px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    #searchInput:focus {
+      border-color: var(--green);
+      background: rgba(0,200,150,0.1);
+    }
+
+    .btn-search {
+      background: var(--green);
+      color: var(--dark);
+      font-family: 'Syne', sans-serif;
+      font-size: 0.92rem; font-weight: 700;
+      padding: 14px 24px;
+      border: none; border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+      white-space: nowrap;
+    }
+    .btn-search:hover { background: #00e6ac; transform: translateY(-1px); }
+
+    /* ── SUGGESTIONS DROPDOWN ── */
+    .suggestions-box {
+      position: absolute;
+      top: calc(100% - 12px); left: 28px; right: 28px;
+      background: var(--card2);
+      border: 1px solid var(--green);
+      border-top: none;
+      border-radius: 0 0 14px 14px;
+      z-index: 50;
+      overflow: hidden;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.4);
+    }
+    .suggestion-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 20px;
+      cursor: pointer;
+      transition: background 0.15s;
+      font-size: 0.9rem;
+    }
+    .suggestion-item:hover { background: rgba(0,200,150,0.1); }
+    .suggestion-item .s-icon { font-size: 1rem; }
+    .suggestion-item .s-name { color: var(--text); flex: 1; }
+    .suggestion-item .s-name em {
+      font-style: normal;
+      color: var(--green);
+      font-weight: 600;
+    }
+    .suggestion-item .s-arrow { color: var(--muted); font-size: 0.8rem; }
+
+    /* ── RESULT ── */
+    .result-card {
+      background: var(--card);
+      border: 1px solid var(--green);
+      border-radius: 20px;
+      padding: 28px;
+      margin-bottom: 20px;
+      animation: fadeUp 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .result-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--green), var(--teal));
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-header {
+      display: flex; align-items: center; gap: 16px; margin-bottom: 20px;
+    }
+    .result-icon {
+      width: 52px; height: 52px;
+      background: rgba(0,200,150,0.12);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem;
+    }
+    .result-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.4rem; font-weight: 800;
+      color: var(--text);
+    }
+    .result-found {
+      font-size: 0.78rem; color: var(--green);
+      margin-top: 2px;
+    }
+
+    .result-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+    }
+    .result-field {
+      background: rgba(0,200,150,0.05);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .result-field label {
+      font-size: 0.7rem; font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.5px;
+      display: block; margin-bottom: 4px;
+    }
+    .result-field span {
+      font-size: 0.95rem; font-weight: 500;
+      color: var(--text);
+    }
+    .result-field span.exp-ok   { color: var(--green); }
+    .result-field span.exp-warn { color: #ffb347; }
+    .result-field span.exp-bad  { color: var(--danger); }
+
+    /* ── SUGGESTIONS LIST ── */
+    .suggestions-section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 28px;
+      margin-bottom: 20px;
+      animation: fadeUp 0.3s ease;
+    }
+    .suggestions-section h4 {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.9rem; font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .sugg-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+    .sugg-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(0,200,150,0.08);
+      border: 1px solid rgba(0,200,150,0.2);
+      border-radius: 20px;
+      padding: 8px 16px;
+      font-size: 0.85rem; color: var(--text);
+      cursor: pointer;
+      transition: all 0.2s; text-decoration: none;
+    }
+    .sugg-chip:hover {
+      background: rgba(0,200,150,0.18);
+      border-color: var(--green);
+      color: var(--green);
+      transform: translateY(-1px);
+    }
+
+    /* ── NOT FOUND ── */
+    .not-found {
+      text-align: center; padding: 48px 24px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      animation: fadeUp 0.3s ease;
+    }
+    .not-found .big { font-size: 3.5rem; display: block; margin-bottom: 14px; }
+    .not-found h3 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.1rem; font-weight: 700;
+      color: var(--text); margin-bottom: 6px;
+    }
+    .not-found p { font-size: 0.85rem; color: var(--muted); }
+
+    /* ── EMPTY (no search yet) ── */
+    .idle-state {
+      text-align: center; padding: 60px 24px;
+      color: var(--muted);
+    }
+    .idle-state .big { font-size: 4rem; display: block; margin-bottom: 16px; opacity: 0.5; }
+    .idle-state h3 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem; color: var(--muted); font-weight: 600;
+    }
+
+    @media (max-width: 520px) {
+      .result-grid { grid-template-columns: 1fr; }
+      .search-input-wrap { flex-direction: column; }
+      .btn-search { width: 100%; justify-content: center; }
+      header { padding: 0 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <a href="/" class="logo">
+    <div class="logo-icon">💊</div>
+    Med<span>Adviser</span>
+  </a>
+  <div style="display:flex;gap:10px;">
+    <a href="/" class="btn btn-ghost">← Dashboard</a>
+    <a href="/logout" class="btn btn-ghost">Logout</a>
+  </div>
+</header>
+
+<div class="page">
+
+  <div class="page-title">
+    <h1>🔬 <em>Smart</em> Search</h1>
+    <p>Type a medicine name — get instant suggestions from your store</p>
+  </div>
+
+  <!-- SEARCH FORM -->
+  <div class="search-container" id="searchContainer">
+    <span class="search-label">Search your medicine inventory</span>
+    <form method="POST" action="/search" id="searchForm">
+      <div class="search-input-wrap">
+        <div class="search-input-inner">
+          <span class="search-ico">🔍</span>
+          <input
+            type="text"
+            name="name"
+            id="searchInput"
+            placeholder="e.g. Orasil, Paracetamol…"
+            autocomplete="off"
+            value="{{ request.form.get('name', '') }}"
+            oninput="handleInput(this.value)"
+            onkeydown="handleKey(event)"
+          />
+        </div>
+        <button type="submit" class="btn-search">Search →</button>
+      </div>
+    </form>
+
+    <!-- LIVE SUGGESTIONS DROPDOWN -->
+    <div class="suggestions-box" id="suggestionsDropdown" style="display:none;"></div>
+  </div>
+
+  <!-- RESULTS SECTION -->
+  {% if result %}
+    <div class="result-card">
+      <div class="result-header">
+        <div class="result-icon">💊</div>
+        <div>
+          <div class="result-name">{{ result.name }}</div>
+          <div class="result-found">✓ Found in your store</div>
+        </div>
+      </div>
+      <div class="result-grid">
+        <div class="result-field">
+          <label>Medicine Name</label>
+          <span>{{ result.name }}</span>
+        </div>
+        <div class="result-field">
+          <label>Expiry Date</label>
+          <span class="expiry-display" data-expiry="{{ result.expiry }}">{{ result.expiry }}</span>
+        </div>
+        {% if result.about %}
+        <div class="result-field" style="grid-column: 1/-1;">
+          <label>About / Category</label>
+          <span>{{ result.about }}</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+  {% elif suggestions %}
+    <div class="suggestions-section">
+      <h4>💡 Did you mean one of these?</h4>
+      <div class="sugg-chips">
+        {% for s in suggestions %}
+          <a href="#" class="sugg-chip" onclick="fillSearch('{{ s }}')">
+            💊 {{ s }}
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+
+  {% elif message %}
+    <div class="not-found">
+      <span class="big">🔭</span>
+      <h3>{{ message }}</h3>
+      <p>Check the spelling or add this medicine to your store first.</p>
+    </div>
+
+  {% else %}
+    <div class="idle-state">
+      <span class="big">🧪</span>
+      <h3>Type a medicine name above to search your inventory</h3>
+    </div>
+  {% endif %}
+
+</div>
+
+<script>
+  // ── EXPIRY COLORING ──
+  document.querySelectorAll('.expiry-display').forEach(el => {
+    const today = new Date(); today.setHours(0,0,0,0);
+    const exp = new Date(el.dataset.expiry);
+    const diff = Math.ceil((exp - today) / 86400000);
+    if (diff < 0)       el.className += ' exp-bad';
+    else if (diff <= 30) el.className += ' exp-warn';
+    else                 el.className += ' exp-ok';
+  });
+
+  // ── LIVE SUGGESTIONS from backend data ──
+  // We'll fetch suggestions live from the search endpoint via keyup
+  let debounceTimer;
+  let selectedIndex = -1;
+  let suggestions = [];
+
+  function handleInput(val) {
+    clearTimeout(debounceTimer);
+    const dropdown = document.getElementById('suggestionsDropdown');
+
+    if (val.trim().length < 1) {
+      dropdown.style.display = 'none';
+      return;
+    }
+
+    debounceTimer = setTimeout(() => fetchSuggestions(val.trim()), 200);
+  }
+
+  async function fetchSuggestions(query) {
+    const dropdown = document.getElementById('suggestionsDropdown');
+    try {
+      const formData = new FormData();
+      formData.append('name', query);
+      const res = await fetch('/search', { method: 'POST', body: formData });
+      const html = await res.text();
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(html, 'text/html');
+
+      // Extract suggestion chips from the response
+      const chips = doc.querySelectorAll('.sugg-chip');
+      const resultCard = doc.querySelector('.result-card');
+
+      suggestions = [];
+      chips.forEach(c => suggestions.push(c.textContent.trim().replace('💊 ', '')));
+      if (resultCard) {
+        const name = doc.querySelector('.result-name')?.textContent.trim();
+        if (name) suggestions.unshift(name);
+      }
+
+      if (suggestions.length === 0) {
+        dropdown.style.display = 'none';
+        return;
+      }
+
+      selectedIndex = -1;
+      dropdown.innerHTML = suggestions.map((s, i) => {
+        const q = query.toLowerCase();
+        const highlighted = s.toLowerCase().startsWith(q)
+          ? `<em>${s.slice(0, q.length)}</em>${s.slice(q.length)}`
+          : s;
+        return `<div class="suggestion-item" onclick="fillAndSearch('${s}')" onmouseover="selectedIndex=${i}">
+          <span class="s-icon">💊</span>
+          <span class="s-name">${highlighted}</span>
+          <span class="s-arrow">↵</span>
+        </div>`;
+      }).join('');
+      dropdown.style.display = 'block';
+
+    } catch (e) {
+      dropdown.style.display = 'none';
+    }
+  }
+
+  function handleKey(e) {
+    const dropdown = document.getElementById('suggestionsDropdown');
+    const items = dropdown.querySelectorAll('.suggestion-item');
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      selectedIndex = Math.min(selectedIndex + 1, items.length - 1);
+      items.forEach((el, i) => el.style.background = i === selectedIndex ? 'rgba(0,200,150,0.1)' : '');
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      selectedIndex = Math.max(selectedIndex - 1, -1);
+      items.forEach((el, i) => el.style.background = i === selectedIndex ? 'rgba(0,200,150,0.1)' : '');
+    } else if (e.key === 'Enter' && selectedIndex >= 0) {
+      e.preventDefault();
+      fillAndSearch(suggestions[selectedIndex]);
+    } else if (e.key === 'Escape') {
+      dropdown.style.display = 'none';
+    }
+  }
+
+  function fillAndSearch(name) {
+    document.getElementById('searchInput').value = name;
+    document.getElementById('suggestionsDropdown').style.display = 'none';
+    document.getElementById('searchForm').submit();
+  }
+
+  function fillSearch(name) {
+    document.getElementById('searchInput').value = name;
+    document.getElementById('searchForm').submit();
+  }
+
+  // Close dropdown on outside click
+  document.addEventListener('click', e => {
+    if (!document.getElementById('searchContainer').contains(e.target)) {
+      document.getElementById('suggestionsDropdown').style.display = 'none';
+    }
+  });
+</script>
+
+</body>
+</html>
